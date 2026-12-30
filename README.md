@@ -90,7 +90,7 @@ Status: **untested** (written without PHP available).
 | `LIVENET_AUTH_RECOVERY_URL` | `https://auth.livenet.host/if/flow/default-recovery-flow/` | Authentik's recovery flow. Check this matches your flow's slug. |
 | `LIVENET_AUTH_HIDE_PASSKEYS` | `true` | Hide the passkey buttons (login page and profile tab). Cosmetic only. |
 | `LIVENET_AUTH_BLOCK_PASSWORD_LOGIN` | `true` | Refuse the panel's password login for anyone linked to Authentik (root admins keep it as a break-glass login). Stops an SFTP password doubling as a web password. |
-| `LIVENET_AUTH_BLOCK_PASSKEYS` | `false` | Also block the passkey routes completely. |
+| `LIVENET_AUTH_BLOCK_PASSKEYS` | `true` | Also block the passkey routes completely, so a passkey set up in the panel cannot sign in around Authentik. |
 | `LIVENET_AUTH_DISABLE_PANEL_2FA` | `false` | Remove the 2FA tab and the panel's own 2FA options (a plain button is shown instead). |
 | `LIVENET_AUTH_SHOW_MFA_NOTICE` | `true` | Send the 2FA tab's click, and the old tab address, to the website's 2FA page. |
 | `LIVENET_AUTH_MFA_PAGE_URL` | `https://livenet.host/account/2fa` | The website page for setting up 2FA. |

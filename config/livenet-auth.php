@@ -47,8 +47,9 @@ return [
     // already has a passkey, or finds the endpoints, can still use one.
     'hide_passkeys' => (bool) env('LIVENET_AUTH_HIDE_PASSKEYS', true),
 
-    // Also block the passkey routes completely (404), so passkeys cannot be used at all.
-    'block_passkeys' => (bool) env('LIVENET_AUTH_BLOCK_PASSKEYS', false),
+    // Also block the passkey routes completely (404), so passkeys cannot be used at all. On by default: a passkey
+    // registered in the panel signs in without Authentik, skipping its two-factor step and its sign-out.
+    'block_passkeys' => (bool) env('LIVENET_AUTH_BLOCK_PASSKEYS', true),
 
     // Remove the panel's own two-factor options (authenticator app and email codes) and the 2FA tab
     // with them. Off by default: the tab is kept and its click is sent to the LiveNet account's 2FA
