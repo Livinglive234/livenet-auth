@@ -14,6 +14,7 @@ use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Auth\Events\Validated;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Blade;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Facades\Socialite;
 use LiveNet\LiveNetAuth\Console\ReconcileUsers;
 use LiveNet\LiveNetAuth\Http\Controllers\BackchannelLogout;
@@ -85,6 +87,10 @@ class LiveNetAuthServiceProvider extends ServiceProvider
             $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
                 $schedule->command('livenet-auth:reconcile')->dailyAt('04:20')->withoutOverlapping();
             });
+        }
+
+        if (config('livenet-auth.block_password_login')) {
+            $this->blockPasswordLogin($provider);
         }
 
         if (config('livenet-auth.hide_passkeys')) {
@@ -303,6 +309,35 @@ class LiveNetAuthServiceProvider extends ServiceProvider
             PanelsRenderHook::HEAD_END,
             fn (): HtmlString => new HtmlString('<style>[wire\\:click*="oauth_' . e($provider) . '"]{display:none!important}</style>'),
         );
+    }
+
+    /**
+     * A panel password is only a break-glass login for root admins and the password SFTP checks. For anyone
+     * who has signed in through Authentik, using it on the panel's web login would skip Authentik's two-factor
+     * step and its sign-out, and an "SFTP password" they chose would double as a web password. So once a
+     * person's password has checked out, refuse the sign-in unless they are a root admin or have no
+     * Authentik link. This runs inside the login form's own check, so the sign-in never completes.
+     * Wings checks SFTP passwords with Hash::check itself and never reaches this.
+     */
+    private function blockPasswordLogin(string $provider): void
+    {
+        Event::listen(Validated::class, function (Validated $event) use ($provider): void {
+            if ($event->guard !== 'web') {
+                return;
+            }
+
+            $user = $event->user;
+
+            if (!$user instanceof User || $user->isRootAdmin()) {
+                return;
+            }
+
+            if (!isset(self::asArray($user->oauth)[$provider])) {
+                return;
+            }
+
+            throw ValidationException::withMessages(['data.email' => 'Sign in with LiveNet.']);
+        });
     }
 
     /** Anyone linked to Authentik (except root admins) becomes "managed externally". */

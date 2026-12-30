@@ -37,6 +37,11 @@ return [
     // and copy the address if this guess is wrong.
     'recovery_url' => env('LIVENET_AUTH_RECOVERY_URL', 'https://auth.livenet.host/if/flow/default-recovery-flow/'),
 
+    // Refuse the panel's web login with a password for anyone linked to Authentik (root admins keep it, as a
+    // break-glass login). Without this, an SFTP password chosen in the panel also works as a web password,
+    // which skips Authentik's two-factor step and its sign-out.
+    'block_password_login' => (bool) env('LIVENET_AUTH_BLOCK_PASSWORD_LOGIN', true),
+
     // Hide every passkey button (the login page's and the profile page's passkey tab), so people
     // never set one up. This only hides the buttons. The passkey routes still work, so anyone who
     // already has a passkey, or finds the endpoints, can still use one.
