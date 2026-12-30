@@ -11,8 +11,10 @@ use RuntimeException;
  *
  * Panel accounts are matched to Authentik by email. If someone's Authentik account is deleted but
  * their panel account stays, a stranger who later signs up with that email would be linked to the old
- * account and could reach its servers. Uses a read-only Authentik token, and never acts on an answer
- * it could not fully read.
+ * account and could reach its servers. An account counts as still existing only if Authentik has a user
+ * whose ID is the one stored in the panel account's link (the "sub" from the sign-in). Matching by email
+ * or username would count a stranger who reused the address as the original person. Uses a read-only
+ * Authentik token, and never acts on an answer it could not fully read.
  */
 class Orphans
 {
@@ -31,36 +33,55 @@ class Orphans
             throw new RuntimeException('Set the Authentik address and API token first (Admin -> Plugins -> LiveNet Auth -> Settings).');
         }
 
-        [$emails, $usernames] = self::people($base, $token);
+        $ids = self::people($base, $token);
 
         $orphans = [];
+        $matched = 0;
+        $checked = 0;
         foreach (User::query()->get() as $user) {
             $links = is_array($user->oauth) ? $user->oauth : [];
             if (!isset($links[$provider]) || $user->isRootAdmin()) {
                 continue;
             }
 
-            $knownByEmail = in_array(mb_strtolower((string) $user->email), $emails, true);
-            $knownByName = in_array(mb_strtolower((string) $user->username), $usernames, true);
-
-            if (!$knownByEmail && !$knownByName) {
-                // Pelican refuses to delete accounts that own servers, so those need a person to sort out.
-                $orphans[] = ['user' => $user, 'owns' => $user->servers()->exists()];
+            $sub = $links[$provider];
+            if (!is_string($sub) && !is_int($sub)) {
+                continue; // a link in a shape we do not know: leave it alone rather than guess
             }
+            $sub = mb_strtolower(trim((string) $sub));
+            if ($sub === '') {
+                continue;
+            }
+
+            $checked++;
+            if (isset($ids[$sub])) {
+                $matched++;
+
+                continue;
+            }
+
+            // Pelican refuses to delete accounts that own servers, so those need a person to sort out.
+            $orphans[] = ['user' => $user, 'owns' => $user->servers()->exists()];
+        }
+
+        // If not one linked account matches, the IDs are probably not in the form this compares (the provider's
+        // "Subject mode" in Authentik may not be the default hashed user ID), and every account would look orphaned.
+        if ($checked > 0 && $matched === 0) {
+            throw new RuntimeException('No panel account matched an Authentik user by ID, so nothing was checked. Check that the provider\'s Subject mode in Authentik is "Based on the hashed User ID".');
         }
 
         return $orphans;
     }
 
     /**
-     * Every email and username Authentik has (including deactivated accounts).
+     * Every ID Authentik has for a user (including deactivated accounts): the hashed user ID Authentik uses as the
+     * "sub" by default, the user's UUID and its numeric ID, lower-cased and used as array keys for quick lookup.
      *
-     * @return array{0: string[], 1: string[]}
+     * @return array<string, true>
      */
     private static function people(string $base, string $token): array
     {
-        $emails = [];
-        $usernames = [];
+        $ids = [];
         $page = 1;
 
         for ($guard = 0; $guard < 200; $guard++) {
@@ -77,21 +98,20 @@ class Orphans
             }
 
             foreach ($data['results'] as $person) {
-                if (!empty($person['email'])) {
-                    $emails[] = mb_strtolower((string) $person['email']);
-                }
-                if (!empty($person['username'])) {
-                    $usernames[] = mb_strtolower((string) $person['username']);
+                foreach (['uid', 'uuid', 'pk'] as $field) {
+                    if (isset($person[$field]) && (is_string($person[$field]) || is_int($person[$field])) && (string) $person[$field] !== '') {
+                        $ids[mb_strtolower((string) $person[$field])] = true;
+                    }
                 }
             }
 
             $next = (int) ($data['pagination']['next'] ?? 0);
             if ($next <= 0) {
-                if (!$usernames) {
+                if (!$ids) {
                     throw new RuntimeException('Authentik returned no users at all.');
                 }
 
-                return [array_values(array_unique($emails)), array_values(array_unique($usernames))];
+                return $ids;
             }
 
             $page = $next;
