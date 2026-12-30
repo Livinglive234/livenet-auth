@@ -85,7 +85,7 @@ Status: **untested** (written without PHP available).
 | `LIVENET_AUTH_LOCK_SYNCED_USERS` | `true` | Mark linked non-admins as managed externally. |
 | `LIVENET_AUTH_SYNC_USERNAME` | `true` | Copy the Authentik username onto the panel account at sign-in. |
 | `LIVENET_AUTH_INVITE_EMAILS` | `true` | Send the invite email described above. |
-| `LIVENET_AUTH_SIGNUP_URL` | `https://auth.livenet.host/if/flow/default-enrollment-flow/` | Where "Create your LiveNet account" goes. `?email=` is added. |
+| `LIVENET_AUTH_SIGNUP_URL` | `https://auth.livenet.host/if/flow/livenet-signup/` | Where "Create your LiveNet account" goes. `?email=` is added. |
 | `LIVENET_AUTH_REDIRECT_PASSWORD_RESET` | `true` | Send the panel's forgot-password page to Authentik. |
 | `LIVENET_AUTH_RECOVERY_URL` | `https://auth.livenet.host/if/flow/default-recovery-flow/` | Authentik's recovery flow. Check this matches your flow's slug. |
 | `LIVENET_AUTH_HIDE_PASSKEYS` | `true` | Hide the passkey buttons (login page and profile tab). Cosmetic only. |

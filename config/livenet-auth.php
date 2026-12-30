@@ -27,7 +27,7 @@ return [
     'invite_emails' => (bool) env('LIVENET_AUTH_INVITE_EMAILS', true),
 
     // Where "Create your LiveNet account" in that email goes (Authentik's signup flow).
-    'signup_url' => env('LIVENET_AUTH_SIGNUP_URL', 'https://auth.livenet.host/if/flow/default-enrollment-flow/'),
+    'signup_url' => env('LIVENET_AUTH_SIGNUP_URL', 'https://auth.livenet.host/if/flow/livenet-signup/'),
 
     // Send the panel's "forgot password" page to Authentik's recovery flow, since a panel
     // password can no longer be used to sign in.
