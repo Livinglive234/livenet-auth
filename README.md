@@ -67,7 +67,7 @@ It matches by email or username, and does nothing if Authentik doesn't answer cl
 
 ### The "Orphaned accounts" page
 
-Once the token is set (the daily check does not need to be on), **Admin → Orphaned accounts** (root admins only) lists every panel account whose LiveNet account no longer exists, with a **Delete** button on each. It checks Authentik when the page opens, or when you press **Check Authentik now**, and checks again before deleting. Accounts that own servers are listed as "Owns servers" and have no Delete button: move or delete their servers first.
+Once the token is set (the daily check does not need to be on), **Admin → Orphaned accounts** (root admins only) lists every panel account whose LiveNet account no longer exists, with a **Delete** button on each. It checks Authentik when the page opens, or when you press **Check Authentik now**, and checks again before deleting. Accounts that own servers are listed as "Owns servers" and have no Delete button: move or delete their servers first. A panel account counts as still existing only when Authentik has a user whose ID matches the one stored when they signed in, so someone who later signs up with a deleted person's email does not hide the orphan. This needs the panel's provider in Authentik to use the default Subject mode ("Based on the hashed User ID"); with any other mode the page reports an error instead of listing everything.
 
 ## Settings page
 
